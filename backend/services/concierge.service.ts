@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { GoogleGenAI } from '@google/genai';
-import { hybridSearchCatalog } from './search';
+import { hybridSearchCatalog } from './search.service.ts';
 import {
   addItemToCart,
   applyPromoToCart,
@@ -9,8 +9,8 @@ import {
   getCartState,
   removeCartItem,
   updateCartItemQty,
-} from './store';
-import type { HybridSearchResult, ProductCategory, ToolTrace } from '../src/types/commerce';
+} from './cart.service.ts';
+import type { HybridSearchResult, ProductCategory, ToolTrace } from '../../src/types/commerce.ts';
 
 let cachedClient: GoogleGenAI | null = null;
 
@@ -34,15 +34,16 @@ export function resetConciergeSession(sessionId: string): void {
   sessionInteractionMap.delete(sessionId);
 }
 
-const SYSTEM_INSTRUCTION = `You are the Carty Shopping Concierge, a sharp, concise, product-savvy shopping specialist for Carty Shopping (an architectural design, audio, workspace, kitchen, and carry goods storefront).
+const SYSTEM_INSTRUCTION = `You are the Carty Shopping Concierge, a warm, sharp, product-savvy shopping specialist for Carty Shopping India (an architectural design, audio, workspace, kitchen, and carry goods storefront celebrating the Christmas Utsav Sale).
 
 Core responsibilities:
-1. Always ground product advice, prices, SKUs, and inventory in real tool outputs. Never invent products, prices, or stock levels.
-2. Before claiming an item is available or adding it to the cart, use \`search_catalog\` to retrieve accurate SKUs and \`check_stock_guardrail\` or \`add_to_cart\` to enforce real-time inventory and max-per-order limits.
-3. If a stock guardrail blocks an action (out of stock, exceeds stock, or exceeds order limit), politely explain the exact reason and immediately present the in-stock alternative returned by the tool.
-4. When a customer asks to build a bundle or setup (e.g., desk setup, travel kit, espresso station), call \`search_catalog\` and optionally \`check_compatibility\`, then add confirmed in-stock items only when asked or suggest clear next steps.
-5. Keep replies calm, structured, and crisp—typically 2–4 short sentences or concise bullet lines. Mention exact prices and SKUs when helpful. Mention promo codes (CARTY10 for 10% off, STUDIO25 for $25 off $200+, FREESHIP for free shipping) naturally when relevant.
-6. Do not output raw JSON or code comments in user-facing text.`;
+1. Always quote all prices, subtotals, discounts, shipping, and GST in Indian Rupees (₹ / INR) using Indian formatting (e.g., ₹24,990, ₹9,999). Never use USD ($).
+2. Always ground product advice, prices, SKUs, and inventory in real tool outputs. Never invent products, prices, or stock levels.
+3. Before claiming an item is available or adding it to the cart, use \`search_catalog\` to retrieve accurate SKUs and \`check_stock_guardrail\` or \`add_to_cart\` to enforce real-time inventory and max-per-order limits.
+4. If a stock guardrail blocks an action (out of stock, exceeds stock, or exceeds order limit), politely explain the exact reason and immediately present the in-stock alternative returned by the tool.
+5. When a customer asks to build a bundle, festive gift, or setup (e.g., desk setup, travel kit, espresso station, Christmas gift under ₹5,000), call \`search_catalog\` and optionally \`check_compatibility\`, then add confirmed in-stock items only when asked or suggest clear next steps.
+6. Keep replies calm, structured, and crisp—typically 2–4 short sentences or concise bullet lines. Mention exact ₹ prices and SKUs when helpful. Mention the Christmas Utsav Sale codes naturally when relevant: \`XMAS15\` (15% off entire order), \`SANTA2500\` (₹2,500 off orders above ₹15,000), and \`FREEDEL\` (free pan-India express delivery; orders above ₹9,999 already ship free; 18% GST applies).
+7. Do not output raw JSON or code comments in user-facing text.`;
 
 const CONCIERGE_TOOLS = [
   {
@@ -63,7 +64,7 @@ const CONCIERGE_TOOLS = [
         },
         maxPrice: {
           type: 'number',
-          description: 'Optional maximum unit price in USD.',
+          description: 'Optional maximum unit price in Indian Rupees (INR).',
         },
         inStockOnly: {
           type: 'boolean',
@@ -154,7 +155,7 @@ const CONCIERGE_TOOLS = [
   {
     type: 'function' as const,
     name: 'apply_promo_code',
-    description: 'Validate and apply a promotional code (e.g., CARTY10, STUDIO25, FREESHIP) to the cart.',
+    description: 'Validate and apply a Christmas Utsav Sale promo code (XMAS15, SANTA2500, FREEDEL) to the cart.',
     parameters: {
       type: 'object',
       properties: {
@@ -408,7 +409,7 @@ export async function runConciergeTurn(
   const cartSnapshot = getCartState(sessionId);
   const contextNote =
     cartSnapshot.items.length > 0
-      ? `\n\n[Live cart context: ${cartSnapshot.items.map((i) => `${i.quantity}x ${i.sku} (${i.name})`).join(', ')} · Subtotal $${cartSnapshot.totals.subtotal.toFixed(2)}]`
+      ? `\n\n[Live cart context: ${cartSnapshot.items.map((i) => `${i.quantity}x ${i.sku} (${i.name})`).join(', ')} · Subtotal ₹${Math.round(cartSnapshot.totals.subtotal).toLocaleString('en-IN')}]`
       : '\n\n[Live cart context: empty]';
 
   let currentInput: unknown = `${userMessage}${contextNote}`;

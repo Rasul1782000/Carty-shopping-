@@ -1,5 +1,5 @@
-import { CATALOG, getTotalStock } from '../src/data/catalog';
-import type { HybridSearchResult, Product, ProductCategory } from '../src/types/commerce';
+import { CATALOG, getTotalStock } from '../../src/data/catalog.ts';
+import type { HybridSearchResult, Product, ProductCategory } from '../../src/types/commerce.ts';
 
 const CONCEPT_KEYWORDS: Record<string, string[]> = {
   audio: ['headphone', 'headphones', 'audio', 'music', 'sound', 'anc', 'noise', 'quiet', 'studio', 'listen', 'podcast', 'ear'],

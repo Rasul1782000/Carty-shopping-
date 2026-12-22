@@ -6,7 +6,7 @@ import {
   PROMO_RULES,
   TAX_RATE,
   getProductBySku,
-} from '../src/data/catalog';
+} from '../../src/data/catalog.ts';
 import type {
   AppliedPromo,
   CartItem,
@@ -14,7 +14,7 @@ import type {
   CartTotals,
   GuardrailVerdict,
   OrderConfirmation,
-} from '../src/types/commerce';
+} from '../../src/types/commerce.ts';
 
 interface InternalSessionCart {
   sessionId: string;
@@ -242,6 +242,19 @@ export function addItemToCart(
   return { ok: true, cart: getCartState(sessionId), verdict, addedItem: { ...newItem } };
 }
 
+function reconcilePromo(cart: InternalSessionCart): void {
+  if (!cart.promoCode) return;
+  const rule = PROMO_RULES[cart.promoCode];
+  if (!rule) {
+    cart.promoCode = null;
+    return;
+  }
+  const subtotal = roundMoney(cart.items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0));
+  if (cart.items.length === 0 || subtotal < rule.minSubtotal) {
+    cart.promoCode = null;
+  }
+}
+
 export function updateCartItemQty(
   sessionId: string,
   sku: string,
@@ -267,6 +280,7 @@ export function updateCartItemQty(
 
   if (quantity <= 0) {
     cart.items.splice(idx, 1);
+    reconcilePromo(cart);
     cart.updatedAt = new Date().toISOString();
     return {
       ok: true,
@@ -287,6 +301,7 @@ export function updateCartItemQty(
   }
 
   cart.items[idx].quantity = quantity;
+  reconcilePromo(cart);
   cart.updatedAt = new Date().toISOString();
   return { ok: true, cart: getCartState(sessionId), verdict };
 }
@@ -298,6 +313,7 @@ export function removeCartItem(sessionId: string, sku: string): { ok: boolean; c
   cart.items = cart.items.filter((i) => i.sku.toUpperCase() !== normalized);
   const removed = cart.items.length < before;
   if (removed) {
+    reconcilePromo(cart);
     cart.updatedAt = new Date().toISOString();
   }
   return { ok: true, cart: getCartState(sessionId), removed };
@@ -315,7 +331,7 @@ export function applyPromoToCart(
     return {
       ok: false,
       cart: getCartState(sessionId),
-      message: `Promo code "${normalized}" is not valid. Try CARTY10, STUDIO25, or FREESHIP.`,
+      message: `Promo code "${normalized}" is not valid. Try XMAS15, SANTA2500, or FREEDEL.`,
     };
   }
 
@@ -324,7 +340,7 @@ export function applyPromoToCart(
     return {
       ok: false,
       cart: getCartState(sessionId),
-      message: `${normalized} requires a minimum subtotal of $${rule.minSubtotal.toFixed(2)} (current: $${subtotal.toFixed(2)}).`,
+      message: `${normalized} requires a minimum subtotal of ₹${rule.minSubtotal.toLocaleString('en-IN')} (current: ₹${subtotal.toLocaleString('en-IN')}).`,
     };
   }
 

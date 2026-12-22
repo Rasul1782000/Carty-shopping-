@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { X, Check, AlertCircle, MessageSquare } from 'lucide-react';
-import type { Product } from '../types/commerce';
+import type { Product } from '../../../src/types/commerce';
 import { ProductVisual } from './ProductVisual';
-import { CATALOG } from '../data/catalog';
+import { CATALOG } from '../../../src/data/catalog';
+import { formatINR } from '../../../src/utils/format';
 
 interface ProductDetailModalProps {
   product: Product | null;
@@ -41,6 +42,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
   const variant = product.variants[selectedVariantIdx] ?? product.variants[0];
   const finalPrice = product.price + (variant?.priceDelta ?? 0);
+  const xmasPrice = Math.round(finalPrice * 0.85);
   const inStock = variant.stock > 0;
   const maxAllowed = Math.min(variant.stock, product.maxPerOrder);
 
@@ -62,28 +64,28 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/40 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C1414]/45 p-4 backdrop-blur-[2px]"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="pdp-title"
     >
       <div
-        className="relative max-h-[90vh] w-full max-w-4xl overflow-y-auto clean-scroll rounded-xl border border-zinc-200 bg-white shadow-xl animate-fade-in-up"
+        className="relative max-h-[90vh] w-full max-w-4xl overflow-y-auto clean-scroll rounded-xl border border-[#E6DED3] bg-white shadow-xl animate-fade-in-up"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Close product details"
-          className="absolute right-4 top-4 z-10 inline-flex h-9 w-9 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-zinc-900 cursor-pointer"
+          className="absolute right-4 top-4 z-10 inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#E6DED3] bg-white text-[#5C524E] transition-colors hover:bg-[#FAF7F2] hover:text-[#1C1414] cursor-pointer"
         >
           <X className="h-4 w-4" />
         </button>
 
         <div className="grid grid-cols-1 md:grid-cols-12 items-stretch">
           {/* Left Gallery */}
-          <div className="md:col-span-6 bg-[#F1F2F4]">
+          <div className="md:col-span-6 bg-[#EFE9E0]">
             <ProductVisual
               name={product.name}
               imageUrl={product.imageUrl}
@@ -96,23 +98,26 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           <div className="md:col-span-6 flex flex-col justify-between p-6 md:p-8">
             <div className="space-y-5">
               <div className="space-y-1.5 pr-8">
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-[#5C524E]">
                   {product.brand} · {product.category} · <span className="font-mono">{variant.sku}</span>
                 </p>
-                <h2 id="pdp-title" className="font-display text-2xl font-semibold tracking-tight text-zinc-900">
+                <h2 id="pdp-title" className="font-display text-2xl font-semibold tracking-tight text-[#1C1414]">
                   {product.name}
                 </h2>
-                <div className="flex items-baseline gap-3 pt-1">
-                  <span className="font-mono text-xl font-semibold text-zinc-900 tabular-nums">
-                    ${finalPrice.toFixed(2)}
+                <div className="flex flex-wrap items-baseline gap-3 pt-1">
+                  <span className="font-mono text-xl font-semibold text-[#1C1414] tabular-nums">
+                    {formatINR(finalPrice)}
+                  </span>
+                  <span className="text-xs font-medium text-[#8B1E2D] tabular-nums">
+                    {formatINR(xmasPrice)} with XMAS15
                   </span>
                   <span
                     className={`text-xs font-medium ${
                       !inStock
                         ? 'text-red-700'
                         : variant.stock <= 3
-                        ? 'text-amber-700'
-                        : 'text-emerald-700'
+                        ? 'text-[#B07D2B]'
+                        : 'text-[#1B4D3E]'
                     }`}
                   >
                     {!inStock
@@ -122,15 +127,16 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                       : `In stock · ${variant.stock} available`}
                   </span>
                 </div>
+                <p className="text-[11px] text-[#5C524E]">Inclusive of festive offer eligibility · 18% GST calculated at checkout</p>
               </div>
 
-              <p className="text-sm leading-relaxed text-zinc-600">{product.description}</p>
+              <p className="text-sm leading-relaxed text-[#5C524E]">{product.description}</p>
 
               {/* Variant Selector */}
-              <div className="space-y-2 border-t border-zinc-100 pt-4">
+              <div className="space-y-2 border-t border-[#EFE9E0] pt-4">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-zinc-700">Finish</span>
-                  <span className="text-zinc-500">{variant.label}</span>
+                  <span className="font-medium text-[#1C1414]">Finish</span>
+                  <span className="text-[#5C524E]">{variant.label}</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {product.variants.map((v, idx) => {
@@ -146,8 +152,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                         }}
                         className={`inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                           selected
-                            ? 'border-zinc-900 bg-zinc-900 text-white'
-                            : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-400'
+                            ? 'border-[#1C1414] bg-[#1C1414] text-[#FAF7F2]'
+                            : 'border-[#E6DED3] bg-white text-[#1C1414] hover:border-[#B07D2B]'
                         }`}
                       >
                         <span
@@ -156,7 +162,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                           aria-hidden="true"
                         />
                         <span>{v.label}</span>
-                        {v.stock === 0 && <span className={selected ? 'text-zinc-300' : 'text-red-600'}>(OOS)</span>}
+                        {v.stock === 0 && <span className={selected ? 'text-[#D6CCC0]' : 'text-red-700'}>(OOS)</span>}
                       </button>
                     );
                   })}
@@ -166,22 +172,22 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               {/* Quantity & CTA */}
               <div className="space-y-3 pt-1">
                 <div className="flex items-center gap-3">
-                  <div className="inline-flex h-10 items-center rounded-md border border-zinc-200 bg-white">
+                  <div className="inline-flex h-10 items-center rounded-md border border-[#E6DED3] bg-white">
                     <button
                       type="button"
                       onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                       disabled={quantity <= 1}
                       aria-label="Decrease quantity"
-                      className="h-full px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-40 cursor-pointer"
+                      className="h-full px-3 text-sm font-medium text-[#1C1414] hover:bg-[#FAF7F2] disabled:opacity-40 cursor-pointer"
                     >
                       −
                     </button>
-                    <span className="w-8 text-center font-mono text-sm tabular-nums text-zinc-900">{quantity}</span>
+                    <span className="w-8 text-center font-mono text-sm tabular-nums text-[#1C1414]">{quantity}</span>
                     <button
                       type="button"
                       onClick={() => setQuantity((q) => q + 1)}
                       aria-label="Increase quantity"
-                      className="h-full px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+                      className="h-full px-3 text-sm font-medium text-[#1C1414] hover:bg-[#FAF7F2] cursor-pointer"
                     >
                       +
                     </button>
@@ -193,15 +199,15 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     disabled={busy}
                     className={`h-10 flex-1 rounded-md px-5 text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                       inStock
-                        ? 'bg-[#1D4ED8] text-white hover:bg-[#1E40AF] disabled:opacity-60'
-                        : 'bg-zinc-200 text-zinc-700 hover:bg-zinc-300'
+                        ? 'bg-[#8B1E2D] text-[#FAF7F2] hover:bg-[#6E1622] disabled:opacity-60'
+                        : 'bg-[#EFE9E0] text-[#5C524E] hover:bg-[#E6DED3]'
                     }`}
                   >
                     {busy ? 'Checking stock…' : inStock ? 'Add to Cart' : 'Check Availability'}
                   </button>
                 </div>
 
-                <p className="text-[11px] text-zinc-500">
+                <p className="text-[11px] text-[#5C524E]">
                   Max {product.maxPerOrder} per order · Live stock guardrail runs on every mutation
                   {quantity > maxAllowed && inStock && ' (current quantity exceeds limit and will be checked)'}
                 </p>
@@ -211,7 +217,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     role="status"
                     className={`flex items-start gap-2 rounded-md border px-3 py-2 text-xs ${
                       feedback.type === 'ok'
-                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                        ? 'border-[#1B4D3E]/25 bg-[#1B4D3E]/5 text-[#1B4D3E]'
                         : 'border-red-200 bg-red-50 text-red-800'
                     }`}
                   >
@@ -226,24 +232,24 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               </div>
 
               {/* Specs */}
-              <div className="border-t border-zinc-100 pt-4 space-y-2">
-                <h3 className="text-xs font-semibold text-zinc-900">Key specifications</h3>
-                <ul className="space-y-1 text-xs text-zinc-600">
+              <div className="border-t border-[#EFE9E0] pt-4 space-y-2">
+                <h3 className="text-xs font-semibold text-[#1C1414]">Key specifications</h3>
+                <ul className="space-y-1 text-xs text-[#5C524E]">
                   {product.specs.map((spec) => (
                     <li key={spec}>· {spec}</li>
                   ))}
                 </ul>
-                <p className="pt-1 text-xs text-zinc-500">Materials: {product.materials}</p>
+                <p className="pt-1 text-xs text-[#5C524E]">Materials: {product.materials}</p>
               </div>
 
               {/* Compatibility */}
               {compatibleProducts.length > 0 && (
-                <div className="border-t border-zinc-100 pt-4 space-y-2">
-                  <h3 className="text-xs font-semibold text-zinc-900">Pairs cleanly with</h3>
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600">
+                <div className="border-t border-[#EFE9E0] pt-4 space-y-2">
+                  <h3 className="text-xs font-semibold text-[#1C1414]">Pairs cleanly with</h3>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#5C524E]">
                     {compatibleProducts.map((cp) => (
                       <span key={cp.sku}>
-                        {cp.name} <span className="font-mono text-zinc-400">(${cp.price})</span>
+                        {cp.name} <span className="font-mono text-[#8A7D76]">({formatINR(cp.price)})</span>
                       </span>
                     ))}
                   </div>
@@ -251,14 +257,14 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               )}
             </div>
 
-            <div className="mt-6 border-t border-zinc-100 pt-4">
+            <div className="mt-6 border-t border-[#EFE9E0] pt-4">
               <button
                 type="button"
                 onClick={() => {
                   onClose();
-                  onAskConcierge(`Check stock and compatible pairings for ${product.name} (${variant.sku}).`);
+                  onAskConcierge(`Check stock and Christmas gifting pairings for ${product.name} (${variant.sku}).`);
                 }}
-                className="inline-flex items-center gap-2 text-xs font-medium text-[#1D4ED8] hover:text-[#1E40AF] cursor-pointer"
+                className="inline-flex items-center gap-2 text-xs font-medium text-[#8B1E2D] hover:text-[#6E1622] cursor-pointer"
               >
                 <MessageSquare className="h-3.5 w-3.5" />
                 <span>Ask the AI concierge about this item</span>

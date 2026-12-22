@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Fraunces", Georgia, serif;
   --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
@@ -12,8 +12,8 @@
 
 html {
   font-family: var(--font-sans);
-  background-color: #fafafa;
-  color: #111827;
+  background-color: #faf7f2;
+  color: #1c1414;
   scroll-behavior: smooth;
 }
 
@@ -25,7 +25,7 @@ h1, h2, h3, h4, .font-display {
   font-variant-numeric: tabular-nums;
 }
 
-/* Smooth subtle scrollbars for chat and drawer panels */
+/* Subtle warm scrollbars for chat and drawer panels */
 .clean-scroll::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -36,12 +36,12 @@ h1, h2, h3, h4, .font-display {
 }
 
 .clean-scroll::-webkit-scrollbar-thumb {
-  background: #d4d4d8;
+  background: #d6ccc0;
   border-radius: 9999px;
 }
 
 .clean-scroll::-webkit-scrollbar-thumb:hover {
-  background: #a1a1aa;
+  background: #b5a694;
 }
 
 @media (prefers-reduced-motion: reduce) {

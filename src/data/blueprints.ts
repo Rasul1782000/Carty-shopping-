@@ -22,7 +22,7 @@ CREATE TABLE products (
   name            TEXT NOT NULL,
   brand           TEXT NOT NULL,
   category        TEXT NOT NULL,
-  unit_price_usd  NUMERIC(10, 2) NOT NULL CHECK (unit_price_usd > 0),
+  unit_price_inr  NUMERIC(10, 2) NOT NULL CHECK (unit_price_inr > 0),
   stock_qty       INTEGER NOT NULL CHECK (stock_qty >= 0),
   max_per_order   INTEGER NOT NULL DEFAULT 4 CHECK (max_per_order > 0),
   tsv             TSVECTOR GENERATED ALWAYS AS (
@@ -159,48 +159,51 @@ class CrossEncoderReranker:
   },
   {
     id: 'angular-ui',
-    path: 'frontend/concierge.component.ts',
+    path: 'frontend/angular/concierge/concierge.component.ts',
     layer: 'Frontend',
     language: 'typescript',
-    summary: 'Angular standalone concierge + live cart signal store subscribed to WebSocket deltas.',
-    code: `import { Component, signal, computed } from '@angular/core';
+    summary: 'Modular Angular NgModule component with standalone: false wired to backend via CartyApiService.',
+    code: `import { NgModule, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-
-interface CartLine {
-  sku: string;
-  name: string;
-  unitPrice: number;
-  quantity: number;
-}
+import { FormsModule } from '@angular/forms';
+import { CartyApiService } from '../services/carty-api.service';
 
 @Component({
   selector: 'app-concierge',
-  standalone: true,
-  imports: [CommonModule],
+  standalone: false,
   template: \`
     <section class="grid grid-cols-[1fr_360px] gap-6">
       <div class="chat-stream">
-        @for (msg of messages(); track msg.id) {
-          <article class="msg">{{ msg.text }}</article>
-        }
+        <article *ngFor="let msg of messages" class="msg">{{ msg.text }}</article>
       </div>
       <aside class="live-cart">
-        <h3>Cart ({{ itemCount() }})</h3>
-        <p class="subtotal">Subtotal: {{ subtotal() | currency }}</p>
+        <h3>Cart ({{ itemCount }})</h3>
+        <p class="subtotal">Subtotal: ₹{{ subtotal | number:'1.0-0':'en-IN' }}</p>
       </aside>
     </section>
   \`,
 })
-export class ConciergeComponent {
-  readonly messages = signal<Array<{ id: string; text: string }>>([]);
-  readonly cart = signal<CartLine[]>([]);
-  readonly itemCount = computed(() =>
-    this.cart().reduce((sum, item) => sum + item.quantity, 0)
-  );
-  readonly subtotal = computed(() =>
-    this.cart().reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
-  );
-}`,
+export class ConciergeComponent implements OnInit {
+  messages: Array<{ id: string; text: string }> = [];
+  itemCount = 0;
+  subtotal = 0;
+
+  constructor(private readonly api: CartyApiService) {}
+
+  ngOnInit(): void {
+    this.api.getCart().subscribe((cart) => {
+      this.itemCount = cart.totals.itemCount;
+      this.subtotal = cart.totals.subtotal;
+    });
+  }
+}
+
+@NgModule({
+  declarations: [ConciergeComponent],
+  imports: [CommonModule, FormsModule],
+  exports: [ConciergeComponent],
+})
+export class ConciergeModule {}`,
   },
   {
     id: 'prometheus-otel',

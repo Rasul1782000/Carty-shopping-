@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { hybridSearchCatalog } from './search';
+import { hybridSearchCatalog } from './search.service.ts';
 import {
   addItemToCart,
   applyPromoToCart,
@@ -8,8 +8,8 @@ import {
   deleteSessionCart,
   removeCartItem,
   updateCartItemQty,
-} from './store';
-import type { TestCaseResult, TestRunResponse } from '../src/types/commerce';
+} from './cart.service.ts';
+import type { TestCaseResult, TestRunResponse } from '../../src/types/commerce.ts';
 
 export async function runVerificationSuite(): Promise<TestRunResponse> {
   const runStart = performance.now();
@@ -95,23 +95,23 @@ export async function runVerificationSuite(): Promise<TestRunResponse> {
       });
     }
 
-    // 5. Promo threshold guardrail (STUDIO25 requires $200 minimum)
+    // 5. Christmas Sale promo threshold guardrail (SANTA2500 requires ₹15,000 minimum)
     {
       const t0 = performance.now();
-      addItemToCart(testSession, 'CRT-KIT-03-CHK', 1); // $42
-      const blocked = applyPromoToCart(testSession, 'STUDIO25');
-      addItemToCart(testSession, 'CRT-WKS-02-SLT', 1); // +$189 = $231
-      const allowed = applyPromoToCart(testSession, 'STUDIO25');
-      const passed = !blocked.ok && allowed.ok && allowed.cart.totals.discount === 25;
+      addItemToCart(testSession, 'CRT-KIT-03-CHK', 1); // ₹2,490
+      const blocked = applyPromoToCart(testSession, 'SANTA2500');
+      addItemToCart(testSession, 'CRT-CRY-01-CHR', 1); // +₹15,990 = ₹18,480
+      const allowed = applyPromoToCart(testSession, 'SANTA2500');
+      const passed = !blocked.ok && allowed.ok && allowed.cart.totals.discount === 2500;
       results.push({
         id: 'promo-threshold-guardrail',
         suite: 'Cart Mutation',
-        name: 'Enforces minimum subtotal threshold on promo code STUDIO25',
+        name: 'Enforces minimum subtotal threshold on Christmas code SANTA2500',
         status: passed ? 'passed' : 'failed',
         durationMs: Math.max(0.1, Number((performance.now() - t0).toFixed(2))),
-        assertion: 'rejected at $42, applied (-$25) at $231',
+        assertion: 'rejected at ₹2,490, applied (-₹2,500) at ₹18,480',
         details: passed
-          ? `Blocked: "${blocked.message}" · Applied discount: $${allowed.cart.totals.discount.toFixed(2)}`
+          ? `Blocked: "${blocked.message}" · Applied discount: ₹${allowed.cart.totals.discount.toLocaleString('en-IN')}`
           : 'Promo threshold enforcement failed.',
       });
     }

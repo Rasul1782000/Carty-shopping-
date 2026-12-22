@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import type { LatencySample, MetricsSummary } from '../src/types/commerce';
+import type { LatencySample, MetricsSummary } from '../../src/types/commerce.ts';
 
 const startedAt = new Date().toISOString();
 const MAX_SAMPLES = 200;
